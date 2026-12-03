@@ -4,7 +4,7 @@
 
 /// 이 SDK가 따르는 동작 명세 판.
 public enum Spec {
-    public static let version = "1.2.0"
+    public static let version = "1.2.2"
     public static let deviceCodeGrantType = "urn:ietf:params:oauth:grant-type:device_code"
 }
 
@@ -36,6 +36,7 @@ public enum Codes {
     public static let testModeOnly = "TEST_MODE_ONLY"
     public static let internalError = "INTERNAL_ERROR"
     public static let entitlementVersionNotCovered = "ENTITLEMENT_VERSION_NOT_COVERED"
+    public static let appVersionBlocked = "APP_VERSION_BLOCKED"
     public static let networkError = "NETWORK_ERROR"
     public static let protocolError = "PROTOCOL_ERROR"
     public static let storageFailed = "STORAGE_FAILED"
@@ -76,6 +77,7 @@ public enum Codes {
         "TEST_MODE_ONLY": 403,
         "INTERNAL_ERROR": 500,
         "ENTITLEMENT_VERSION_NOT_COVERED": 403,
+        "APP_VERSION_BLOCKED": 403,
     ]
 
     /// SDK가 만드는 에러 코드.
@@ -217,7 +219,7 @@ public enum Routes {
 
 /// 규칙 (sdks/spec/rules.json).
 public enum Rules {
-    public static let specVersion = "1.2.0"
+    public static let specVersion = "1.2.2"
     public static let api = "v1"
     public static let userAgentLanguages: [String] = ["typescript", "dotnet", "swift", "kotlin", "python", "go", "rust", "c"]
     public static let userAgentPattern = "^bydev-(typescript|dotnet|swift|kotlin|python|go|rust|c)/[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?( .+)?$"

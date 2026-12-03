@@ -476,6 +476,8 @@ final class Harness: @unchecked Sendable {
                     case "storage.failSave": failSave = value
                     case "storage.failClear": failClear = value
                     case "fingerprint.fail": failFingerprint = value
+                    // set listener.fail — Swift 구독자는 던지지 않는 클로저라 던질 길이 없다(명세 8.8). 상태 기계가 그대로인 것만 본다
+                    case "listener.fail": break
                     default: break
                     }
                 }

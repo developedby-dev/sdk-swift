@@ -53,7 +53,7 @@ public enum OSPorts {
             version == Double(Rules.storageRecordVersion), let token = o["refreshToken"]?.stringValue, !token.isEmpty
         else { return nil }
         return CredentialRecord(
-            version: 1, refreshToken: token, scope: o["scope"]?.stringValue ?? "",
+            version: Rules.storageRecordVersion, refreshToken: token, scope: o["scope"]?.stringValue ?? "",
             savedAt: o["savedAt"]?.stringValue ?? "")
     }
 

@@ -4,7 +4,7 @@ import Foundation
 /// 데브 라이선스 API 클라이언트다. 서버 응답 하나의 참/거짓으로 기능을 열지 않는다 — `session()`의 상태와 검증된 토큰의 클레임을 쓴다.
 public final class LicenseClient: @unchecked Sendable {
     /// User-Agent(`bydev-swift/<판>`)에 실린다.
-    public static let sdkVersion = "1.0.0"
+    public static let sdkVersion = "1.0.1"
     static let userAgent = "bydev-swift/\(sdkVersion)"
 
     /// 명세 1절의 설정이다.
@@ -114,7 +114,7 @@ public final class LicenseClient: @unchecked Sendable {
     }
 
     /// 업데이트 확인이다. `updateStatus`가 `REQUIRED`면 업데이트 전까지 실행을 막는다. 받은 파일은 설치 전에 `verifyDownload`.
-    /// `entitled`가 있으면(업데이트 제공 기한이 있는 영구 이용권) 최상위 대신 `entitled.release`를 따른다 — 범위 밖 버전을 설치하면 세션 획득이 거절된다.
+    /// `entitled`가 있으면(업데이트 제공 기한이 있는 1회 구매 이용권) 최상위 대신 `entitled.release`를 따른다 — 범위 밖 버전을 설치하면 세션 획득이 거절된다.
     public func checkForUpdate(target: String, currentVersion: String) async throws -> UpdateCheck {
         let json = try await get(
             Routes.getProductUpdates.path, params: ["id": configuration.productId],

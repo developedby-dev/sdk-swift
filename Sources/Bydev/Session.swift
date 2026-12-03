@@ -123,7 +123,7 @@ public struct DeviceInfo: Sendable, Equatable {
 }
 
 /// 실행 중인 앱이다(명세 1절 · ADR-0049) — 배포 대상(`DistributionTarget`, 업데이트 확인의 `target`과 같은 값)과 콘솔에 업로드한 버전 문자열.
-/// 세션 획득에 싣는다. 업데이트 제공 기한이 있는 영구 이용권은 이 값이 없으면 획득이 `ENTITLEMENT_VERSION_NOT_COVERED`로 거절된다.
+/// 세션 획득에 싣는다. 업데이트 제공 기한이 있는 1회 구매 이용권은 이 값이 없으면 획득이 `ENTITLEMENT_VERSION_NOT_COVERED`로 거절된다.
 public struct AppInfo: Sendable, Equatable {
     public var target: String
     public var version: String
@@ -197,10 +197,14 @@ public final class LicenseSession: @unchecked Sendable {
 
     /// `stopped`에서만 의미가 있다(8.2절).
     public func start() {
+        let run: UInt64? = box.withLock { s in s.current == .stopped ? s.run : nil }
+        guard let run else { return }
+        // 난수 포트는 잠금 밖에서 부른다(명세 2절) — 포트가 `state`를 읽어도 멈추지 않게
+        let instance = api.ports.random.uuid()
         let started: Bool = box.withLock { s in
-            guard s.current == .stopped else { return false }
+            guard s.current == .stopped, s.run == run else { return false }  // 그 사이 다른 start가 먼저 시작했다
             s.run += 1
-            s.instance = api.ports.random.uuid()
+            s.instance = instance
             return true
         }
         if started { beginAcquire(force: false, lastError: nil) }
@@ -316,7 +320,8 @@ public final class LicenseSession: @unchecked Sendable {
         after(0) { [self] in await acquire(run: run, force: force, key: key, attempt: 0) }
     }
 
-    private func fingerprintHash() -> String {
+    /// 한 실행 동안 하나인 지문 해시(명세 10절). 시험이 동시 호출을 확인하려고 부른다(`@testable`).
+    func fingerprintHash() -> String {
         if let cached = box.withLock({ $0.fingerprint }) { return cached }
         let computed = computeFingerprintHash()
         return box.withLock { s in  // 동시에 계산했으면 먼저 정한 값
@@ -333,13 +338,17 @@ public final class LicenseSession: @unchecked Sendable {
         if let source, !source.isEmpty {
             value = source
         } else {
-            value = box.withLock { s in
-                if let fallback = s.fallback { return fallback }
-                ports.logger.warn("기기 지문 출처를 읽지 못해 이번 실행 동안만 쓰는 ID를 쓴다 — 출처 포트를 준다(명세 10절)")
-                let id = ports.random.uuid()
-                s.fallback = id
-                return id
+            // 난수 · 로거 포트는 잠금 밖에서 부른다(명세 2절) — 로거가 `state`를 읽어도 멈추지 않게. 물러날 ID는 미리 구하고 잠금 안에서는 채택만 한다
+            let candidate = box.withLock { $0.fallback } ?? ports.random.uuid()
+            let (adopted, first): (String, Bool) = box.withLock { s in
+                if let fallback = s.fallback { return (fallback, false) }  // 동시에 물러났으면 먼저 채택한 ID 하나만 쓴다
+                s.fallback = candidate
+                return (candidate, true)
             }
+            if first {
+                ports.logger.warn("기기 지문 출처를 읽지 못해 이번 실행 동안만 쓰는 ID를 쓴다 — 출처 포트를 준다(명세 10절)")
+            }
+            value = adopted
         }
         return hex(SHA256.hash(data: Data((value + Rules.fingerprintSalt).utf8)))
     }

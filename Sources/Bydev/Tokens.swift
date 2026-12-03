@@ -28,7 +28,7 @@ final class TokenManager: @unchecked Sendable {
         access.withLock { $0 = nil }
         let ports = api.ports
         let record = CredentialRecord(
-            version: 1, refreshToken: set.refreshToken, scope: set.scope,
+            version: Rules.storageRecordVersion, refreshToken: set.refreshToken, scope: set.scope,
             savedAt: ISOTime.format(ms: ports.clock.nowMs()))
         do {
             try ports.store.save(record)
@@ -108,7 +108,14 @@ final class TokenManager: @unchecked Sendable {
 
     /// 7절 — 폐기 요청은 한 번, 결과와 상관없이 지운다. 서버가 폐기했는지를 돌려준다.
     func logout() async throws -> Bool {
-        let record = try load()
+        // 읽기 실패로 멈추면 clear()가 돌지 않아 이 기기에 로그인이 남는다 — 폐기할 토큰을 모를 뿐 지우기는 한다(7절, 1.2.2)
+        let record: CredentialRecord?
+        do {
+            record = try load()
+        } catch {
+            api.ports.logger.warn("로그인 기록을 읽지 못해 서버 폐기 없이 이 기기의 기록을 지운다")
+            record = nil
+        }
         var revoked = false
         if let record, let doc = try? await api.discovery() {
             let body: JSONValue = .object([

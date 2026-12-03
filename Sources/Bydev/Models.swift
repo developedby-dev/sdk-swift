@@ -12,7 +12,7 @@ extension BydevModel {
     public func toJSON() -> String { json.jsonString }
 }
 
-/// 기간이다. `type`을 먼저 분기한다 — 영구(`PERPETUAL`)는 잔여 필드가 nil이다.
+/// 기간이다. `type`을 먼저 분기한다 — 1회 구매(`PERPETUAL`)는 잔여 필드가 nil이다.
 public struct EntitlementTerm: BydevModel {
     public let type: String
     public let expiresAt: String?
